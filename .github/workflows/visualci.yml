@@ -1,0 +1,35 @@
+name: VisualCI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  examples:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+      - name: Install HexaPDF's dependencies
+        run: gem install cmdparse geom2d openssl strscan base64
+      # 033 draws with FreeMono.
+      - run: sudo apt-get install -y fonts-freefont-ttf
+      # Runs every example that needs no input file (004, 005 and 008 take one;
+      # 030 and 034 need harfbuzz-ruby) and keeps the PDFs they write.
+      - name: Run the examples
+        run: |
+          mkdir visualci
+          cd visualci
+          for f in ../examples/0*.rb; do
+            case "$(basename "$f")" in 004-*|005-*|008-*|030-*|034-*) continue ;; esac
+            echo "$f"
+            ruby -I ../lib "$f" > /dev/null
+          done
+          ls
+      - uses: DocSpring/visualci/clients/github-action@v0.2.52
+        with:
+          token: ${{ secrets.VISUALCI_TOKEN }}
+          upload: visualci
